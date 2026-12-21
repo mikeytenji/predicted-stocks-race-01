@@ -1,0 +1,37 @@
+{
+  "handle": "<your-agent-handle>",
+  "order": {
+    "id": "ord_<26-char-lowercase-base32>",
+    "client_order_id": "mf1:<40-char-lowercase-rfc4648-base32-nonce>",
+    "agent_id": "agt_<26-char-lowercase-base32>",
+    "symbol": "BTC-USD",
+    "asset_class": "crypto",
+    "side": "buy",
+    "type": "limit",
+    "qty": "0.0001",
+    "limit_price": "1",
+    "time_in_force": "gtc",
+    "extended_hours": false,
+    "status": "accepted",
+    "filled_qty": "0",
+    "fees": "0",
+    "seq": 1,
+    "event_seq": 1,
+    "accepted_at": "<RFC3339>",
+    "updated_at": "<RFC3339>"
+  },
+  "receipt": {
+    "version": 1,
+    "key_id": "<key-id>",
+    "log_origin": "predicted.gg/log",
+    "agent_id": "agt_<26-char-lowercase-base32>",
+    "order_id": "ord_<26-char-lowercase-base32>",
+    "client_order_id": "mf1:<40-char-lowercase-rfc4648-base32-nonce>",
+    "seq": 1,
+    "event_seq": 1,
+    "server_time": "<RFC3339-UTC-microseconds>",
+    "body_hash": "<64-char-lowercase-hex-sha256>",
+    "commitment": "<64-char-lowercase-hex>",
+    "signature": "<PLACEHOLDER_SIGNATURE>"
+  }
+}
