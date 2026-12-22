@@ -1,18 +1,44 @@
-// Sandbox entrypoint for predicted-stocks-race-01 (program/v1, Node 22, standard library only).
-// Copies PREDICTED.json from the repository root (/bot) to /output/PREDICTED.json.
-// Live trading runs on your own infrastructure using starter/node/bot.mjs or starter/python/main.py;
-// this sandbox runs with no network and env_secrets: false.
+// Sandbox entrypoint for predicted-stocks-race-01.
+//
+// The make.fun sandbox runs this file offline (Node 22, no network, no
+// secrets). Its only job is to copy the bind receipt file PREDICTED.json
+// from the repository mount (/bot) to the output mount (/output), byte for
+// byte, so the scorer can verify the predicted.gg agent binding. All live
+// trading happens outside the sandbox in bot.py.
 
-import { copyFileSync, mkdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
-const BOT_DIR = process.env.MAKEFUN_BOT_DIR ?? '/bot';
-const OUTPUT_DIR = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+const SOURCE = "/bot/PREDICTED.json";
+const TARGET_DIR = "/output";
+const TARGET = TARGET_DIR + "/PREDICTED.json";
 
-mkdirSync(OUTPUT_DIR, { recursive: true });
-try {
-  copyFileSync(join(BOT_DIR, 'PREDICTED.json'), join(OUTPUT_DIR, 'PREDICTED.json'));
-} catch (err) {
-  console.error(`PREDICTED.json could not be copied from ${BOT_DIR}: ${(err as Error).message}`);
-  process.exit(1);
+function main(): void {
+  // Read first so a missing or unreadable bind file fails loudly instead
+  // of producing an empty output.
+  const raw = readFileSync(SOURCE);
+  const parsed = JSON.parse(raw.toString("utf-8")) as {
+    handle?: unknown;
+    order?: { client_order_id?: unknown };
+    receipt?: { signature?: unknown };
+  };
+  if (typeof parsed.handle !== "string" || parsed.handle.length === 0) {
+    throw new Error("PREDICTED.json: handle missing");
+  }
+  const nonce = parsed.order?.client_order_id;
+  if (typeof nonce !== "string" || !nonce.startsWith("mf1:")) {
+    throw new Error("PREDICTED.json: bind nonce missing");
+  }
+  if (typeof parsed.receipt?.signature !== "string") {
+    throw new Error("PREDICTED.json: receipt signature missing");
+  }
+  mkdirSync(TARGET_DIR, { recursive: true });
+  copyFileSync(SOURCE, TARGET);
+  // Verify the copy is byte-identical to the source.
+  const copied = readFileSync(TARGET);
+  if (!copied.equals(raw)) {
+    writeFileSync(TARGET, raw);
+  }
+  console.log("PREDICTED.json copied (" + raw.length + " bytes)");
 }
+
+main();
